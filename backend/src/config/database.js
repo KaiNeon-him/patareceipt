@@ -1,24 +1,37 @@
-const { Pool } = require('pg');
+const Database = require('better-sqlite3');
+const path = require('path');
+const fs = require('fs');
 require('dotenv').config();
 
-const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: process.env.DB_PORT || 5432,
-  database: process.env.DB_NAME || 'patareceipt',
-  user: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD || 'postgres',
-  max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
-});
+const dbPath = process.env.DB_PATH || path.join(__dirname, '../../database/patareceipt.db');
+const db = new Database(dbPath);
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
 
-pool.on('error', (err) => {
-  console.error('Unexpected error on idle client', err);
-  process.exit(-1);
-});
+// Auto-initialize schema on startup
+const schemaPath = path.join(__dirname, '../../database/schema.sql');
+if (fs.existsSync(schemaPath)) {
+  const schema = fs.readFileSync(schemaPath, 'utf8');
+  db.exec(schema);
+}
 
 module.exports = {
-  query: (text, params) => pool.query(text, params),
-  getClient: () => pool.connect(),
-  pool,
+  query: (text, params = []) => {
+    // Convert $1, $2 placeholders to ? for SQLite
+    const sql = text.replace(/\$(\d+)/g, '?');
+    const stmt = db.prepare(sql);
+    return stmt.run(params);
+  },
+  getAll: (text, params = []) => {
+    const sql = text.replace(/\$(\d+)/g, '?');
+    const stmt = db.prepare(sql);
+    return stmt.all(params);
+  },
+  getOne: (text, params = []) => {
+    const sql = text.replace(/\$(\d+)/g, '?');
+    const stmt = db.prepare(sql);
+    return stmt.get(params);
+  },
+  exec: (text) => db.exec(text),
+  db,
 };

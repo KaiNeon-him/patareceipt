@@ -4,40 +4,40 @@ const crypto = require('crypto');
 const RefreshToken = {
   async create(userId, expiresInDays = 7) {
     const token = crypto.randomBytes(40).toString('hex');
-    const expiresAt = new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000);
-    await db.query(
+    const expiresAt = new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000).toISOString();
+    db.query(
       `INSERT INTO refresh_tokens (token, user_id, expires_at)
-       VALUES ($1, $2, $3)`,
+       VALUES (?, ?, ?)`,
       [token, userId, expiresAt]
     );
     return token;
   },
 
   async findByToken(token) {
-    const result = await db.query(
-      'SELECT * FROM refresh_tokens WHERE token = $1 AND revoked = FALSE',
+    return db.getOne(
+      'SELECT * FROM refresh_tokens WHERE token = ? AND revoked = FALSE',
       [token]
     );
-    return result.rows[0];
   },
 
   async revoke(token) {
-    await db.query(
-      'UPDATE refresh_tokens SET revoked = TRUE WHERE token = $1',
+    db.query(
+      'UPDATE refresh_tokens SET revoked = TRUE WHERE token = ?',
       [token]
     );
   },
 
   async revokeAllForUser(userId) {
-    await db.query(
-      'UPDATE refresh_tokens SET revoked = TRUE WHERE user_id = $1 AND revoked = FALSE',
+    db.query(
+      'UPDATE refresh_tokens SET revoked = TRUE WHERE user_id = ? AND revoked = FALSE',
       [userId]
     );
   },
 
   async cleanupExpired() {
-    await db.query(
-      'DELETE FROM refresh_tokens WHERE expires_at < NOW() OR revoked = TRUE'
+    db.query(
+      'DELETE FROM refresh_tokens WHERE expires_at < ? OR revoked = TRUE',
+      [new Date().toISOString()]
     );
   },
 };
