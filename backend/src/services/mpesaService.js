@@ -2,8 +2,6 @@
 // Integrates with Safaricom M-Pesa Daraja API for subscription payments
 // and optional transaction fees. Requires Safaricom developer credentials.
 
-const axios = require('axios');
-
 const Mpesa = {
   // STK Push - customer initiates payment via M-Pesa menu
   async stkPush({ phoneNumber, amount, accountReference, transactionDesc }) {
