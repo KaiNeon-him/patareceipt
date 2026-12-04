@@ -5,6 +5,16 @@ const appConfig = require('../config/app');
 
 const streamToBuffer = promisify(pipeline);
 
+const escapeHtml = (text) => {
+  if (!text) return '';
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+};
+
 const maskPhone = (phone) => {
   if (!phone) return '';
   const digits = phone.replace(/\D/g, '');
@@ -39,16 +49,16 @@ const generateReceiptPdf = async ({ receipt_id, client_name, client_phone, total
 
     // Business info
     doc.fontSize(10).font('Helvetica-Bold').text('From:', 50, 100);
-    doc.fontSize(10).font('Helvetica').text(business_name || 'PataReceipt User', 50, 112);
+    doc.fontSize(10).font('Helvetica').text(escapeHtml(business_name || 'PataReceipt User'), 50, 112);
 
     // Client info
     doc.fontSize(10).font('Helvetica-Bold').text('To:', 300, 100);
-    doc.fontSize(10).font('Helvetica').text(client_name, 300, 112);
+    doc.fontSize(10).font('Helvetica').text(escapeHtml(client_name), 300, 112);
     doc.fontSize(10).font('Helvetica').text('Phone: ' + maskPhone(client_phone), 300, 124);
 
     // Receipt details
     doc.fontSize(10).font('Helvetica-Bold').text('Receipt ID:', 50, 145);
-    doc.fontSize(10).font('Helvetica').text(receipt_id, 120, 145);
+    doc.fontSize(10).font('Helvetica').text(escapeHtml(receipt_id), 120, 145);
     doc.fontSize(10).font('Helvetica-Bold').text('Date:', 50, 158);
     doc.fontSize(10).font('Helvetica').text(new Date(created_at).toLocaleDateString('en-KE'), 120, 158);
 
@@ -65,7 +75,7 @@ const generateReceiptPdf = async ({ receipt_id, client_name, client_phone, total
     doc.fontSize(10).font('Helvetica').fillColor('#1a1a2e');
     for (const item of items) {
       const itemTotal = item.quantity * item.price;
-      doc.text(item.description, 50, y);
+      doc.text(escapeHtml(item.description), 50, y);
       doc.text(String(item.quantity), 300, y);
       doc.text(formatCurrency(item.price, default_currency), 400, y);
       doc.text(formatCurrency(itemTotal, default_currency), 500, y);
@@ -82,7 +92,7 @@ const generateReceiptPdf = async ({ receipt_id, client_name, client_phone, total
     y += 40;
     if (terms_and_notes) {
       doc.fontSize(9).font('Helvetica-Bold').text('Terms & Notes:', 50, y);
-      doc.fontSize(9).font('Helvetica').text(terms_and_notes, 50, y + 12, { width: 500 });
+      doc.fontSize(9).font('Helvetica').text(escapeHtml(terms_and_notes), 50, y + 12, { width: 500 });
       y += 40;
     }
 

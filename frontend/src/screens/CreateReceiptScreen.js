@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, FlatList, Alert } from 'react-native';
+import { View, Text, StatusBar, KeyboardAvoidingView, ScrollView, TouchableOpacity } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../design/ThemeContext';
 import { receipts } from '../services/api';
+import { ThemedButton, ThemedInput, ThemedCard } from '../components/themed';
+import { CurrencyDisplay } from '../components/CurrencyDisplay';
 
 export default function CreateReceiptScreen({ navigation }) {
+  const { theme } = useTheme();
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [terms, setTerms] = useState('');
@@ -13,6 +17,12 @@ export default function CreateReceiptScreen({ navigation }) {
 
   const addItem = () => setItems([...items, { id: Date.now(), description: '', quantity: 1, price: '' }]);
   const removeItem = (id) => setItems(items.filter((i) => i.id !== id));
+  const updateItem = (id, field, value) => {
+    const n = [...items];
+    const idx = n.findIndex((x) => x.id === id);
+    if (idx >= 0) n[idx][field] = value;
+    setItems(n);
+  };
   const total = items.reduce((sum, i) => sum + (parseInt(i.quantity) || 0) * (parseFloat(i.price) || 0), 0);
 
   const handleSubmit = async () => {
@@ -39,57 +49,214 @@ export default function CreateReceiptScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>←</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>New Receipt</Text>
-      </View>
-      <FlatList
-        data={items}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
-          <View style={styles.itemRow}>
-            <TextInput style={styles.input} placeholder="Item description" value={item.description} onChangeText={(t) => { const n = [...items]; n.find((x) => x.id === item.id).description = t; setItems(n); }} />
-            <View style={styles.qtyPrice}>
-              <TextInput style={styles.inputSmall} placeholder="Qty" value={String(item.quantity)} onChangeText={(t) => { const n = [...items]; n.find((x) => x.id === item.id).quantity = t; setItems(n); }} keyboardType="numeric" />
-              <TextInput style={styles.inputSmall} placeholder="Price" value={String(item.price)} onChangeText={(t) => { const n = [...items]; n.find((x) => x.id === item.id).price = t; setItems(n); }} keyboardType="numeric" />
-            </View>
-            {items.length > 1 && <TouchableOpacity style={styles.remove} onPress={() => removeItem(item.id)}><Text style={styles.removeText}>×</Text></TouchableOpacity>}
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <StatusBar barStyle={theme.themeMode === 'dark' ? 'light-content' : 'dark-content'} />
+      <KeyboardAvoidingView behavior="padding" style={styles.keyboardAvoiding}>
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <View style={styles.header}>
+            <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
+              <Text style={[styles.backText, { color: theme.colors.primary }]}>←</Text>
+            </TouchableOpacity>
+            <Text style={[styles.title, { color: theme.colors.textPrimary }]}>New Receipt</Text>
           </View>
-        )}
-      />
-      <TouchableOpacity style={styles.addItem} onPress={addItem}>
-        <Text style={styles.addItemText}>+ Add another item</Text>
-      </TouchableOpacity>
-      <TextInput style={styles.input} placeholder="Terms & notes (optional)" value={terms} onChangeText={setTerms} multiline numberOfLines={3} />
-      {error && <Text style={styles.error}>{error}</Text>}
-      <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={submitting}>
-        <Text style={styles.buttonText}>{submitting ? 'Creating...' : 'Generate & Share'}</Text>
-      </TouchableOpacity>
-      <Text style={styles.total}>Total: KSh {total.toFixed(2)}</Text>
+
+          <ThemedCard style={styles.card}>
+            <ThemedInput
+              label="Client Name"
+              placeholder="e.g. John Doe"
+              value={clientName}
+              onChangeText={setClientName}
+              autoCompleteType="off"
+            />
+            <ThemedInput
+              label="Client Phone"
+              placeholder="+254 7XX XXX XXX"
+              value={clientPhone}
+              onChangeText={setClientPhone}
+              keyboardType="phone-pad"
+              autoCompleteType="off"
+            />
+            {error && (
+              <View style={styles.errorContainer}>
+                <Text style={[styles.error, { color: theme.colors.error }]}>{error}</Text>
+              </View>
+            )}
+          </ThemedCard>
+
+          <View style={styles.itemsSection}>
+            <Text style={[styles.sectionTitle, { color: theme.colors.textPrimary }]}>Items</View>
+            <View style={styles.itemsList}>
+              {items.map((item) => (
+                <View key={item.id} style={styles.itemRow}>
+                  <ThemedInput
+                    label="Description"
+                    placeholder="e.g. Logo Design"
+                    value={item.description}
+                    onChangeText={(t) => updateItem(item.id, 'description', t)}
+                    autoCompleteType="off"
+                    style={styles.itemInput}
+                  />
+                  <View style={styles.qtyPriceRow}>
+                    <ThemedInput
+                      label="Qty"
+                      value={String(item.quantity)}
+                      onChangeText={(t) => updateItem(item.id, 'quantity', t)}
+                      keyboardType="numeric"
+                      autoCompleteType="off"
+                      style={styles.itemInputSmall}
+                    />
+                    <ThemedInput
+                      label="Price (KSh)"
+                      value={String(item.price)}
+                      onChangeText={(t) => updateItem(item.id, 'price', t)}
+                      keyboardType="numeric"
+                      autoCompleteType="off"
+                      style={styles.itemInputSmall}
+                    />
+                  </View>
+                  {items.length > 1 && (
+                    <TouchableOpacity style={styles.remove} onPress={() => removeItem(item.id)}>
+                      <Text style={[styles.removeText, { color: theme.colors.error }]}>×</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              ))}
+            </View>
+            <TouchableOpacity style={styles.addItem} onPress={addItem}>
+              <Text style={[styles.addItemText, { color: theme.colors.primary }]}>+ Add another item</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ThemedCard style={styles.card}>
+            <ThemedInput
+              label="Terms & Notes (optional)"
+              placeholder="e.g. No refunds after 24 hours"
+              value={terms}
+              onChangeText={setTerms}
+              multiline
+              numberOfLines={3}
+              autoCompleteType="off"
+            />
+          </ThemedCard>
+
+          <View style={styles.totalSection}>
+            <Text style={[styles.totalLabel, { color: theme.colors.textSecondary }]}>Total</Text>
+            <CurrencyDisplay amount={total} size="large" />
+          </View>
+
+          <ThemedButton
+            title={submitting ? 'Creating...' : 'Generate & Share'}
+            onPress={handleSubmit}
+            disabled={submitting}
+            style={styles.button}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f7', padding: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
-  back: { padding: 8 },
-  backText: { fontSize: 24, color: '#1a1a2e' },
-  title: { fontSize: 20, fontWeight: 'bold', color: '#1a1a2e', flex: 1 },
-  itemRow: { flexDirection: 'row', gap: 8, marginBottom: 12, backgroundColor: '#fff', padding: 12, borderRadius: 8 },
-  input: { flex: 2, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 10, fontSize: 14 },
-  inputSmall: { flex: 1, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 10, fontSize: 14 },
-  qtyPrice: { flex: 1, flexDirection: 'row', gap: 8 },
-  remove: { padding: 8, justifyContent: 'center' },
-  removeText: { color: '#e53935', fontSize: 20 },
-  addItem: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
-  addItemText: { color: '#1a1a2e', fontSize: 14, fontWeight: '600' },
-  error: { color: '#e53935', fontSize: 12, marginBottom: 12 },
-  button: { backgroundColor: '#1a1a2e', borderRadius: 8, padding: 14, alignItems: 'center', marginTop: 8 },
-  buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  total: { marginTop: 16, fontSize: 16, fontWeight: 'bold', color: '#1a1a2e', textAlign: 'right' },
+  container: {
+    flex: 1,
+    padding: 16,
+  },
+  keyboardAvoiding: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  back: {
+    padding: 8,
+  },
+  backText: {
+    fontSize: 24,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: '800',
+    flex: 1,
+  },
+  card: {
+    marginBottom: 16,
+    padding: 16,
+  },
+  errorContainer: {
+    marginBottom: 16,
+  },
+  error: {
+    fontSize: 12,
+    marginBottom: 8,
+  },
+  itemsSection: {
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 12,
+  },
+  itemsList: {
+    gap: 12,
+    marginBottom: 16,
+  },
+  itemRow: {
+    flexDirection: 'row',
+    gap: 8,
+    backgroundColor: theme => theme.colors.surface,
+    borderRadius: 8,
+    padding: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  itemInput: {
+    flex: 2,
+  },
+  qtyPriceRow: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  itemInputSmall: {
+    flex: 1,
+  },
+  remove: {
+    padding: 8,
+    justifyContent: 'center',
+  },
+  removeText: {
+    fontSize: 20,
+  },
+  addItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 16,
+  },
+  addItemText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  totalSection: {
+    alignItems: 'flex-end',
+    marginBottom: 24,
+  },
+  totalLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  button: {
+    marginBottom: 16,
+  },
 });

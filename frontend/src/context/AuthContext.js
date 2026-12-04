@@ -18,7 +18,8 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     const res = await auth.login({ email, password });
-    localStorage.setItem('token', res.data.token);
+    localStorage.setItem('token', res.data.accessToken);
+    localStorage.setItem('refreshToken', res.data.refreshToken);
     localStorage.setItem('user', JSON.stringify(res.data.user));
     setUser(res.data.user);
     return res.data;
@@ -26,14 +27,21 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (data) => {
     const res = await auth.register(data);
-    localStorage.setItem('token', res.data.token);
+    localStorage.setItem('token', res.data.accessToken);
+    localStorage.setItem('refreshToken', res.data.refreshToken);
     localStorage.setItem('user', JSON.stringify(res.data.user));
     setUser(res.data.user);
     return res.data;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      await auth.logout({ refreshToken: localStorage.getItem('refreshToken') });
+    } catch (err) {
+      // ignore logout errors
+    }
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
     setUser(null);
   };

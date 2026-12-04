@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, FlatList } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, StatusBar, FlatList } from 'react-native';
+import { useTheme } from '../design/ThemeContext';
+import { ThemedButton, ThemedInput, ThemedCard } from '../components/themed';
 
 export default function TemplatesScreen({ navigation }) {
+  const { theme } = useTheme();
   const [templates, setTemplates] = useState([
-    { id: 1, name: 'Standard', color: '#1a1a2e', isDefault: true },
-    { id: 2, name: 'Modern', color: '#2563eb', isDefault: false },
-    { id: 3, name: 'Minimal', color: '#6b7280', isDefault: false },
+    { id: 1, name: 'Standard', color: theme.colors.primary, isDefault: true },
+    { id: 2, name: 'Modern', color: theme.colors.secondary, isDefault: false },
+    { id: 3, name: 'Minimal', color: theme.colors.textSecondary, isDefault: false },
   ]);
   const [newName, setNewName] = useState('');
-  const [newColor, setNewColor] = useState('#1a1a2e');
+  const [newColor, setNewColor] = useState(theme.colors.primary);
 
   const addTemplate = () => {
     if (!newName.trim()) return;
@@ -21,33 +24,49 @@ export default function TemplatesScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      <View style={styles.header}>
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <StatusBar barStyle={theme.themeMode === 'dark' ? 'light-content' : 'dark-content'} />
+      <View style={[styles.header, { backgroundColor: theme.colors.surface }]}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>←</Text>
+          <Text style={[styles.backText, { color: theme.colors.primary }]}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Templates</Text>
+        <Text style={[styles.title, { color: theme.colors.textPrimary }]}>Templates</Text>
       </View>
-      <View style={styles.card}>
-        <Text style={styles.label}>Template Name</Text>
-        <TextInput style={styles.input} value={newName} onChangeText={setNewName} placeholder="e.g. Professional" />
-        <Text style={styles.label}>Primary Color</Text>
-        <TextInput style={styles.input} value={newColor} onChangeText={setNewColor} placeholder="#1a1a2e" />
-        <TouchableOpacity style={styles.button} onPress={addTemplate}>
-          <Text style={styles.buttonText}>Add Template</Text>
-        </TouchableOpacity>
-      </View>
+
+      <ThemedCard style={styles.card}>
+        <ThemedInput
+          label="Template Name"
+          placeholder="e.g. Professional"
+          value={newName}
+          onChangeText={setNewName}
+          autoCompleteType="off"
+        />
+        <View style={styles.colorInputContainer}>
+          <Text style={[styles.label, { color: theme.colors.textSecondary }]}>Primary Color</Text>
+          <ThemedInput
+            value={newColor}
+            onChangeText={setNewColor}
+            placeholder="#1a1a2e"
+            style={styles.colorInput}
+          />
+        </View>
+        <ThemedButton title="Add Template" onPress={addTemplate} style={styles.button} />
+      </ThemedCard>
+
       <FlatList
         data={templates}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
           <View style={styles.templateRow}>
             <View style={[styles.colorDot, { backgroundColor: item.color }]} />
-            <Text style={styles.templateName}>{item.name}</Text>
-            {item.isDefault && <Text style={styles.defaultBadge}>Default</Text>}
+            <Text style={[styles.templateName, { color: theme.colors.textPrimary }]}>{item.name}</Text>
+            {item.isDefault && (
+              <Text style={[styles.defaultBadge, { color: theme.colors.successDark || '#2E7D32' }]}>Default</Text>
+            )}
             <TouchableOpacity style={styles.setDefault} onPress={() => setDefault(item.id)}>
-              <Text style={styles.setDefaultText}>{item.isDefault ? 'Default' : 'Set Default'}</Text>
+              <Text style={[styles.setDefaultText, { color: theme.colors.primary }]}>
+                {item.isDefault ? 'Default' : 'Set Default'}
+              </Text>
             </TouchableOpacity>
           </View>
         )}
@@ -57,20 +76,89 @@ export default function TemplatesScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f7' },
-  header: { flexDirection: 'row', alignItems: 'center', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#eee' },
-  back: { padding: 8 },
-  backText: { fontSize: 24, color: '#1a1a2e' },
-  title: { fontSize: 20, fontWeight: 'bold', color: '#1a1a2e', flex: 1 },
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 16, margin: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
-  label: { fontSize: 12, color: '#999', textTransform: 'uppercase', marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, marginBottom: 16, fontSize: 14 },
-  button: { backgroundColor: '#1a1a2e', borderRadius: 8, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  templateRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, backgroundColor: '#fff', marginHorizontal: 16, marginBottom: 8, borderRadius: 12 },
-  colorDot: { width: 20, height: 20, borderRadius: 10, marginRight: 12 },
-  templateName: { fontSize: 14, color: '#1a1a2e', fontWeight: '600', flex: 1 },
-  defaultBadge: { fontSize: 11, color: '#4caf50', fontWeight: '600', textTransform: 'uppercase', marginRight: 12 },
-  setDefault: { paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: '#1a1a2e', borderRadius: 6 },
-  setDefaultText: { color: '#1a1a2e', fontSize: 12, fontWeight: '600' },
+  container: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E0E0E0',
+  },
+  back: {
+    padding: 8,
+  },
+  backText: {
+    fontSize: 24,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: '800',
+    flex: 1,
+  },
+  card: {
+    margin: 16,
+    padding: 16,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    marginBottom: 8,
+  },
+  colorInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 16,
+  },
+  colorInput: {
+    flex: 1,
+  },
+  button: {
+    marginTop: 8,
+  },
+  templateRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    backgroundColor: theme => theme.colors.surface,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  colorDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    marginRight: 12,
+  },
+  templateName: {
+    fontSize: 14,
+    fontWeight: '600',
+    flex: 1,
+  },
+  defaultBadge: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    marginRight: 12,
+  },
+  setDefault: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderRadius: 6,
+  },
+  setDefaultText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
 });
